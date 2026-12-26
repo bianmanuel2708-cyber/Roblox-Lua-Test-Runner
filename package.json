@@ -1,0 +1,43 @@
+{
+  "name": "roblox-lua-test-runner-companion",
+  "version": "1.0.0",
+  "description": "Desktop setup companion for a safe Roblox Studio Lua test runner",
+  "main": "src/main.js",
+  "author": "Roblox Lua Test Runner",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.robloxtest.runnercompanion",
+    "productName": "Roblox Lua Test Runner",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "roblox/**/*",
+      "README.md",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
