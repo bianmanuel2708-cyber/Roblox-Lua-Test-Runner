@@ -139,9 +139,12 @@ event.OnClientEvent:Connect(function(action, data)
         addLog(time .. " | " .. tostring(data.message), Color3.fromRGB(130, 190, 255))
     elseif action == "Result" then
         local status = tostring(data.status)
-        local color = status == "SUCCESS" and Color3.fromRGB(100, 220, 140)
-            or status == "ERROR" or status == "DENIED" and Color3.fromRGB(255, 100, 100)
-            or Color3.fromRGB(240, 190, 90)
+        local color = Color3.fromRGB(240, 190, 90)
+        if status == "SUCCESS" then
+            color = Color3.fromRGB(100, 220, 140)
+        elseif status == "ERROR" or status == "DENIED" then
+            color = Color3.fromRGB(255, 100, 100)
+        end
         addLog(time .. " | " .. tostring(data.name) .. " | " .. status .. "\n" .. tostring(data.message), color)
     elseif action == "Finished" then
         running = false
