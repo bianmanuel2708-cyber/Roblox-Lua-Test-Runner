@@ -6,14 +6,15 @@ A Roblox in-experience interface for running developer-approved test modules, pl
 
 When a player joins the experience, a floating L button opens the Lua Runner panel. The panel includes a text editor, EJECUTAR, DETENER, and LIMPIAR buttons, and a result area.
 
-The editor accepts this restricted command format:
+The editor accepts up to five approved commands in one submission. Blank lines, Lua-style comments, and an optional trailing semicolon are supported:
 
-    Runner.Run("Test_Math")
+    -- Run the math tests
+    Runner.Run("Test_Math");
     Runner.Run("Test_PlayerData")
 
 Each command maps to a ModuleScript explicitly approved by the experience developer. The server parses the input and calls only those modules. Submitted text is never passed to loadstring, require(assetId), or a general-purpose Lua interpreter.
 
-**Important Roblox limitation:** a published Roblox experience cannot execute arbitrary Lua source pasted by a player. This project provides an in-game editor and controlled runner for approved modules, not a general-purpose executor.
+**Important Roblox limitation:** a published Roblox experience cannot execute arbitrary Lua source pasted by a player. Executor-only APIs such as loadstring(game:HttpGet(...)) are not supported in a normal experience. This project provides an in-game editor and controlled runner for approved modules, not a general-purpose executor.
 
 ## Roblox Studio installation
 
@@ -43,7 +44,7 @@ Requirements: Windows, Node.js 22, npm.
     npm install
     npm run dist
 
-The NSIS installer is generated in dist/. GitHub Actions builds the installer on every push to main and on manual dispatch. Download the artifact named Roblox-Lua-Test-Runner-Windows from the Actions run.
+The NSIS installer is generated in dist/. GitHub Actions builds the installer on every push to main and on manual dispatch. Download the artifact named Roblox-Lua-Test-Runner-Windows from the latest successful Actions run.
 
 ## Safety notes
 
