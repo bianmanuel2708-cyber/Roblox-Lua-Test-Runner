@@ -1,6 +1,6 @@
 -- LuaTestRunner.server.lua
 -- ServerScriptService. Runs only developer-approved ModuleScripts.
--- The player submits a tiny, strict command format; this is NOT loadstring.
+-- Submitted text is parsed as a tiny command format; it is never evaluated as Lua.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,18 +40,22 @@ end
 
 local function parseScript(source)
     if type(source) ~= "string" or #source == 0 or #source > MAX_SCRIPT_LENGTH then
-        return nil, "El código está vacío o supera el límite de 2000 caracteres."
+        return nil, "El texto está vacío o supera el límite de 2000 caracteres."
     end
 
     local names = {}
     for line in string.gmatch(source, "[^\r\n]+") do
         local trimmed = string.match(line, "^%s*(.-)%s*$")
+        -- Permit blank lines, full-line comments, inline comments and an optional
+        -- trailing semicolon, while keeping the accepted command itself strict.
+        trimmed = string.gsub(trimmed, "%s*%-%-.*$", "")
+        trimmed = string.gsub(trimmed, "%s*;%s*$", "")
+        trimmed = string.match(trimmed, "^%s*(.-)%s*$")
+
         if trimmed ~= "" then
-            -- Only this exact Lua-like command is accepted. No expressions,
-            -- variables, statements, functions, or arbitrary source execution.
             local name = string.match(trimmed, '^Runner%.Run%(%s*"([%w_]+)"%s*%)$')
             if not name or not ALLOWED_MODULES[name] then
-                return nil, 'Línea no permitida: usa Runner.Run("NombreDelModulo") con un módulo autorizado.'
+                return nil, 'Línea no permitida: usa Runner.Run("Test_Math") o Runner.Run("Test_PlayerData").'
             end
             table.insert(names, name)
             if #names > MAX_COMMANDS then
