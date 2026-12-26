@@ -1,43 +1,57 @@
 # Roblox Lua Test Runner
 
-A Windows desktop companion and a safe Roblox Studio test runner.
+A Roblox in-experience interface for running developer-approved test modules, plus a Windows desktop companion.
 
-## Important distinction
+## How it works
 
-The Windows EXE is a desktop companion that displays installation instructions and the bundled, allowlisted Lua source files. It does not execute Lua, inject code into Roblox, or connect to the Roblox client. Actual tests run in the server context of your own Roblox Studio experience.
+When a player joins the experience, a floating L button opens the Lua Runner panel. The panel includes a text editor, EJECUTAR, DETENER, and LIMPIAR buttons, and a result area.
 
-## Build the Windows installer
+The editor accepts this restricted command format:
 
-Requirements: Windows, Node.js 22, npm.
+    Runner.Run("Test_Math")
+    Runner.Run("Test_PlayerData")
 
-```bash
-npm install
-npm run dist
-```
+Each command maps to a ModuleScript explicitly approved by the experience developer. The server parses the input and calls only those modules. Submitted text is never passed to loadstring, require(assetId), or a general-purpose Lua interpreter.
 
-The NSIS installer is generated in `dist/`.
-
-GitHub Actions also builds the installer on every push to `main` and on manual dispatch. Download the artifact named `Roblox-Lua-Test-Runner-Windows` from the Actions run.
+**Important Roblox limitation:** a published Roblox experience cannot execute arbitrary Lua source pasted by a player. This project provides an in-game editor and controlled runner for approved modules, not a general-purpose executor.
 
 ## Roblox Studio installation
 
-1. Make a development copy of your experience.
-2. Create `ServerStorage/AuthorizedTests`.
-3. Add `Test_Math` and `Test_PlayerData` ModuleScripts from `roblox/tests`.
-4. Put `LuaTestRunner.server.lua` in `ServerScriptService`.
-5. Put `LuaTestUI.client.lua` in `StarterPlayer/StarterPlayerScripts`.
-6. Replace the example UserId in the server script with your numeric Roblox UserId.
-7. Start a Studio test session.
+1. Open your own experience in Roblox Studio.
+2. Create ServerStorage/AuthorizedTests.
+3. Add Test_Math and Test_PlayerData ModuleScripts from roblox/tests.
+4. Put LuaTestRunner.server.lua in ServerScriptService.
+5. Put LuaTestUI.client.lua in StarterPlayer/StarterPlayerScripts.
+6. In the server script, replace 123456789 with your numeric Roblox UserId.
+7. Publish your experience and join it to see the floating L button.
 
-The server script uses an explicit module allowlist and checks the requesting player's UserId. The modules must return a function receiving a context object.
+Only UserIds listed in ALLOWED_USER_IDS can use the runner. Add trusted developer UserIds explicitly. Keep test modules separate from production code.
+
+## Adding an approved module
+
+1. Add a ModuleScript directly under ServerStorage/AuthorizedTests.
+2. Make it return a function that receives ctx.
+3. Add its exact name to ALLOWED_MODULES in the server script.
+4. Call it from the in-game editor using Runner.Run("YourModuleName").
+
+Modules can use ctx:Log("message") and should call ctx:CheckCancelled() at safe points to support cooperative stopping.
+
+## Windows companion
+
+Requirements: Windows, Node.js 22, npm.
+
+    npm install
+    npm run dist
+
+The NSIS installer is generated in dist/. GitHub Actions builds the installer on every push to main and on manual dispatch. Download the artifact named Roblox-Lua-Test-Runner-Windows from the Actions run.
 
 ## Safety notes
 
-- No arbitrary Lua text input, loadstring, client injection, or external-game modification.
-- Keep test modules separate from production code.
-- STOP is cooperative. A test module must call `ctx:CheckCancelled()` at safe points.
-- Do not put untrusted modules in the authorized folder.
-- The sample player-data test uses only a local table and never touches live player data or DataStores.
+- No client injection, exploit executor, loadstring, arbitrary source evaluation, or external-game modification.
+- The server validates UserId, command syntax, module name, class, and module location.
+- The server-side allowlist is authoritative; hiding the GUI is not a security boundary.
+- STOP is cooperative. A module must check ctx:CheckCancelled() periodically.
+- Test only in experiences you own or are authorized to develop.
 
 ## License
 
