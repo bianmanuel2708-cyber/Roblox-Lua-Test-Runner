@@ -12,7 +12,7 @@
     <div>
       <div class="eyebrow">ROBLOX STUDIO · HERRAMIENTA DE DESARROLLO</div>
       <h1>Lua Test Runner</h1>
-      <p>Companion de escritorio para instalar y consultar el sistema de pruebas autorizado.</p>
+      <p>Herramienta para probar módulos autorizados desde una interfaz dentro de tu experiencia Roblox.</p>
     </div>
     <span class="status">SEGURO · LOCAL</span>
   </header>
@@ -28,8 +28,8 @@
     <section id="overview" class="panel active">
       <div class="hero">
         <div class="eyebrow">ROBLOX LUA TEST RUNNER</div>
-        <h2>Pruebas controladas dentro de tu experiencia</h2>
-        <p>Esta aplicación contiene los archivos de instalación y ejemplos. La ejecución real ocurre dentro de Roblox Studio, en el servidor de tu propia experiencia.</p>
+        <h2>Editor Lua dentro de tu experiencia</h2>
+        <p>Al entrar a tu experiencia aparece un botón flotante. Desde el panel puedes escribir comandos Lua permitidos y ejecutarlos en módulos aprobados por el servidor.</p>
         <button id="goInstall" class="primary">Ver instalación</button>
       </div>
       <div class="grid">
@@ -49,7 +49,7 @@
         <li>Coloca <code>LuaTestRunner.server.lua</code> en <code>ServerScriptService</code>.</li>
         <li>Coloca <code>LuaTestUI.client.lua</code> en <code>StarterPlayer/StarterPlayerScripts</code>.</li>
         <li>En el script del servidor, sustituye el UserId de ejemplo por tu UserId numérico.</li>
-        <li>Inicia una sesión de prueba con Start y revisa la interfaz dentro del juego.</li>
+        <li>Publica tu experiencia y únete a ella para ver el botón flotante del Lua Runner.</li>
       </ol>
       <div class="notice">El .exe no reemplaza Roblox Studio: el motor de pruebas depende del entorno Luau y de los servicios de Roblox.</div>
     </section>
@@ -70,9 +70,9 @@
     <section id="security" class="panel">
       <h2>Límites de seguridad</h2>
       <ul class="security-list">
-        <li>La lista blanca del servidor es la autoridad; la interfaz no concede permisos.</li>
+        <li>El editor acepta Runner.Run("NombreDelModulo") para módulos incluidos en la lista blanca del servidor.</li>
         <li>El servidor valida UserId, nombre, clase y ubicación directa de cada módulo.</li>
-        <li>No hay caja de texto para código, loadstring, inyección ni ejecución remota arbitraria.</li>
+        <li>El texto del editor nunca se evalúa como Lua arbitrario: el servidor solo acepta comandos Runner.Run exactos para módulos aprobados.</li>
         <li>STOP es una cancelación cooperativa: cada módulo debe comprobar CheckCancelled periódicamente.</li>
         <li>Prueba únicamente en una copia de desarrollo. No incluyas módulos de producción en la carpeta autorizada.</li>
         <li>El registro visual se recibe desde el servidor; no es un sistema de auditoría persistente.</li>
