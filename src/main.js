@@ -37,7 +37,7 @@ ipcMain.handle("scripts:get", async (_event, key) => {
 });
 
 ipcMain.handle("docs:open-repo", async () => {
-  await shell.openExternal("https://github.com/bianmanuel2708-cyber/Roblox-Lua-Test-Runner.");
+  await shell.openExternal("https://github.com/bianmanuel2708-cyber/Roblox-Lua-Test-Runner");
 });
 
 app.whenReady().then(() => {
