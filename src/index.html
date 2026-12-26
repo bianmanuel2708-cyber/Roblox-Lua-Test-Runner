@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roblox Lua Test Runner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <div class="eyebrow">ROBLOX STUDIO · HERRAMIENTA DE DESARROLLO</div>
+      <h1>Lua Test Runner</h1>
+      <p>Companion de escritorio para instalar y consultar el sistema de pruebas autorizado.</p>
+    </div>
+    <span class="status">SEGURO · LOCAL</span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview">Inicio</button>
+    <button class="tab" data-tab="install">Instalación</button>
+    <button class="tab" data-tab="scripts">Scripts incluidos</button>
+    <button class="tab" data-tab="security">Seguridad</button>
+  </nav>
+
+  <main>
+    <section id="overview" class="panel active">
+      <div class="hero">
+        <div class="eyebrow">ROBLOX LUA TEST RUNNER</div>
+        <h2>Pruebas controladas dentro de tu experiencia</h2>
+        <p>Esta aplicación contiene los archivos de instalación y ejemplos. La ejecución real ocurre dentro de Roblox Studio, en el servidor de tu propia experiencia.</p>
+        <button id="goInstall" class="primary">Ver instalación</button>
+      </div>
+      <div class="grid">
+        <article class="tile"><b>01 · Allowlist</b><p>Solo se reconocen los ModuleScript declarados en la lista permitida del servidor.</p></article>
+        <article class="tile"><b>02 · Servidor</b><p>Los módulos se guardan en ServerStorage y se ejecutan desde ServerScriptService.</p></article>
+        <article class="tile"><b>03 · Registro</b><p>Roblox Studio muestra los resultados, marcas de tiempo y trazas de error.</p></article>
+      </div>
+      <p class="notice">Este .exe no se conecta al cliente de Roblox, no inyecta código y no ejecuta Lua. Es un instalador/visor de los archivos del proyecto.</p>
+    </section>
+
+    <section id="install" class="panel">
+      <h2>Instalación en Roblox Studio</h2>
+      <ol class="steps">
+        <li>Abre tu experiencia en Roblox Studio y crea una copia de desarrollo.</li>
+        <li>Crea <code>ServerStorage/AuthorizedTests</code>.</li>
+        <li>Copia los dos módulos de prueba desde “Scripts incluidos” dentro de esa carpeta.</li>
+        <li>Coloca <code>LuaTestRunner.server.lua</code> en <code>ServerScriptService</code>.</li>
+        <li>Coloca <code>LuaTestUI.client.lua</code> en <code>StarterPlayer/StarterPlayerScripts</code>.</li>
+        <li>En el script del servidor, sustituye el UserId de ejemplo por tu UserId numérico.</li>
+        <li>Inicia una sesión de prueba con Start y revisa la interfaz dentro del juego.</li>
+      </ol>
+      <div class="notice">El .exe no reemplaza Roblox Studio: el motor de pruebas depende del entorno Luau y de los servicios de Roblox.</div>
+    </section>
+
+    <section id="scripts" class="panel">
+      <h2>Scripts incluidos</h2>
+      <p>Selecciona un archivo para consultar su contenido y copiarlo a Roblox Studio.</p>
+      <div class="script-list">
+        <button class="script-choice selected" data-script="server">LuaTestRunner.server.lua</button>
+        <button class="script-choice" data-script="client">LuaTestUI.client.lua</button>
+        <button class="script-choice" data-script="math">Test_Math.lua</button>
+        <button class="script-choice" data-script="playerData">Test_PlayerData.lua</button>
+      </div>
+      <div class="code-head"><span id="fileName">LuaTestRunner.server.lua</span><button id="copyCode" class="secondary">Copiar código</button></div>
+      <pre id="codeView">Cargando archivo…</pre>
+    </section>
+
+    <section id="security" class="panel">
+      <h2>Límites de seguridad</h2>
+      <ul class="security-list">
+        <li>La lista blanca del servidor es la autoridad; la interfaz no concede permisos.</li>
+        <li>El servidor valida UserId, nombre, clase y ubicación directa de cada módulo.</li>
+        <li>No hay caja de texto para código, loadstring, inyección ni ejecución remota arbitraria.</li>
+        <li>STOP es una cancelación cooperativa: cada módulo debe comprobar CheckCancelled periódicamente.</li>
+        <li>Prueba únicamente en una copia de desarrollo. No incluyas módulos de producción en la carpeta autorizada.</li>
+        <li>El registro visual se recibe desde el servidor; no es un sistema de auditoría persistente.</li>
+      </ul>
+      <button id="openRepo" class="secondary">Abrir repositorio GitHub</button>
+    </section>
+  </main>
+
+  <footer>Roblox Lua Test Runner · Desktop Companion · v1.0.0</footer>
+  <script src="renderer.js"></script>
+</body>
+</html>
