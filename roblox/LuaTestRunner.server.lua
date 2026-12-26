@@ -1,15 +1,17 @@
 -- LuaTestRunner.server.lua
--- Colocar en ServerScriptService de una copia de desarrollo.
+-- ServerScriptService. Runs only developer-approved ModuleScripts.
+-- The player submits a tiny, strict command format; this is NOT loadstring.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ALLOWED_USER_IDS = {
-    [123456789] = true, -- REEMPLAZAR por tu UserId numérico
+    [123456789] = true, -- Replace with your numeric Roblox UserId.
 }
 
-local MAX_MODULES_PER_RUN = 10
+local MAX_COMMANDS = 5
+local MAX_SCRIPT_LENGTH = 2000
 local ALLOWED_MODULES = {
     Test_Math = true,
     Test_PlayerData = true,
@@ -36,67 +38,64 @@ local function send(player, action, data)
     end
 end
 
-local function runModule(player, name, token)
-    local module = folder:FindFirstChild(name)
-
-    if not ALLOWED_MODULES[name]
-        or not module
-        or not module:IsA("ModuleScript")
-        or module.Parent ~= folder then
-        send(player, "Result", {
-            name = name,
-            status = "DENIED",
-            message = "ModuleScript no autorizado o ubicación incorrecta.",
-            time = timestamp()
-        })
-        return
+local function parseScript(source)
+    if type(source) ~= "string" or #source == 0 or #source > MAX_SCRIPT_LENGTH then
+        return nil, "El código está vacío o supera el límite de 2000 caracteres."
     end
 
-    if token.cancelled then return end
-
-    local context = {}
-
-    function context:Log(message)
-        if not token.cancelled then
-            send(player, "Log", {
-                message = "[" .. name .. "] " .. tostring(message),
-                time = timestamp()
-            })
+    local names = {}
+    for line in string.gmatch(source, "[^\r\n]+") do
+        local trimmed = string.match(line, "^%s*(.-)%s*$")
+        if trimmed ~= "" then
+            -- Only this exact Lua-like command is accepted. No expressions,
+            -- variables, statements, functions, or arbitrary source execution.
+            local name = string.match(trimmed, '^Runner%.Run%(%s*"([%w_]+)"%s*%)$')
+            if not name or not ALLOWED_MODULES[name] then
+                return nil, 'Línea no permitida: usa Runner.Run("NombreDelModulo") con un módulo autorizado.'
+            end
+            table.insert(names, name)
+            if #names > MAX_COMMANDS then
+                return nil, "Máximo 5 comandos por ejecución."
+            end
         end
     end
 
+    if #names == 0 then
+        return nil, 'Escribe al menos un comando, por ejemplo: Runner.Run("Test_Math")'
+    end
+    return names
+end
+
+local function runModule(player, name, token)
+    local module = folder:FindFirstChild(name)
+    if not ALLOWED_MODULES[name] or not module or not module:IsA("ModuleScript") or module.Parent ~= folder then
+        send(player, "Result", {name=name, status="DENIED", message="ModuleScript no autorizado o ubicación incorrecta.", time=timestamp()})
+        return
+    end
+    if token.cancelled then return end
+
+    local context = {}
+    function context:Log(message)
+        if not token.cancelled then
+            send(player, "Log", {message="[" .. name .. "] " .. tostring(message), time=timestamp()})
+        end
+    end
     function context:CheckCancelled()
         return token.cancelled
     end
 
     local ok, result = xpcall(function()
         local testFunction = require(module)
-        assert(type(testFunction) == "function",
-            "El ModuleScript debe devolver una función.")
+        assert(type(testFunction) == "function", "El ModuleScript debe devolver una función.")
         testFunction(context)
     end, debug.traceback)
 
     if token.cancelled then
-        send(player, "Result", {
-            name = name,
-            status = "STOPPED",
-            message = "Cancelación cooperativa solicitada.",
-            time = timestamp()
-        })
+        send(player, "Result", {name=name, status="STOPPED", message="Cancelación cooperativa solicitada.", time=timestamp()})
     elseif ok then
-        send(player, "Result", {
-            name = name,
-            status = "SUCCESS",
-            message = "Ejecución completada correctamente.",
-            time = timestamp()
-        })
+        send(player, "Result", {name=name, status="SUCCESS", message="Ejecución completada.", time=timestamp()})
     else
-        send(player, "Result", {
-            name = name,
-            status = "ERROR",
-            message = tostring(result),
-            time = timestamp()
-        })
+        send(player, "Result", {name=name, status="ERROR", message=tostring(result), time=timestamp()})
     end
 end
 
@@ -109,35 +108,26 @@ event.OnServerEvent:Connect(function(player, action, data)
         return
     end
 
-    if action ~= "Run" or activeRuns[player] then return end
-    if type(data) ~= "table" or #data == 0 or #data > MAX_MODULES_PER_RUN then return end
-
-    local names, seen = {}, {}
-    for _, name in ipairs(data) do
-        if type(name) ~= "string" or not ALLOWED_MODULES[name] or seen[name] then
-            return
-        end
-        seen[name] = true
-        table.insert(names, name)
+    if action ~= "RunScript" or activeRuns[player] then return end
+    local names, parseError = parseScript(data)
+    if not names then
+        send(player, "Rejected", {message=parseError, time=timestamp()})
+        return
     end
 
-    local token = { cancelled = false }
+    local token = {cancelled=false}
     activeRuns[player] = token
-    send(player, "Started", { message = "Ejecución iniciada.", time = timestamp() })
+    send(player, "Started", {message="Comandos validados. Iniciando módulos autorizados.", time=timestamp()})
 
     task.spawn(function()
         for _, name in ipairs(names) do
             if token.cancelled then break end
             runModule(player, name, token)
         end
-
-        if activeRuns[player] == token then
-            activeRuns[player] = nil
-        end
-
+        if activeRuns[player] == token then activeRuns[player] = nil end
         send(player, "Finished", {
-            message = token.cancelled and "Ejecución detenida." or "Todas las pruebas finalizaron.",
-            time = timestamp()
+            message=token.cancelled and "Ejecución detenida." or "Todos los módulos finalizaron.",
+            time=timestamp()
         })
     end)
 end)
