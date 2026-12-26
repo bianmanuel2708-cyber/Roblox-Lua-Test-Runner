@@ -1,8 +1,10 @@
 -- LuaTestUI.client.lua
--- Colocar en StarterPlayer/StarterPlayerScripts.
+-- StarterPlayer/StarterPlayerScripts.
+-- In-game editor for the restricted Runner.Run("ModuleName") command format.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local event = ReplicatedStorage:WaitForChild("LuaTestRemotes"):WaitForChild("TestEvent")
@@ -10,146 +12,187 @@ local event = ReplicatedStorage:WaitForChild("LuaTestRemotes"):WaitForChild("Tes
 local gui = Instance.new("ScreenGui")
 gui.Name = "LuaTestInterface"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(500, 420)
-frame.Position = UDim2.new(0.5, -250, 0.5, -210)
-frame.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
-frame.BorderSizePixel = 0
-frame.Parent = gui
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
-
-local function label(parent, text, size, position)
-    local item = Instance.new("TextLabel")
-    item.Size, item.Position = size, position
-    item.BackgroundTransparency = 1
-    item.Text, item.TextColor3 = text, Color3.fromRGB(235, 240, 248)
-    item.Font, item.TextSize = Enum.Font.Gotham, 13
-    item.TextXAlignment = Enum.TextXAlignment.Left
+local function corner(parent, radius)
+    local item = Instance.new("UICorner")
+    item.CornerRadius = UDim.new(0, radius)
     item.Parent = parent
-    return item
 end
 
-local function button(parent, text, position, color)
+local function makeButton(parent, text, size, position, color)
     local item = Instance.new("TextButton")
-    item.Size = UDim2.fromOffset(145, 34)
+    item.Size = size
     item.Position = position
     item.BackgroundColor3 = color
     item.TextColor3 = Color3.new(1, 1, 1)
-    item.Text, item.Font, item.TextSize = text, Enum.Font.GothamBold, 12
+    item.Text = text
+    item.Font = Enum.Font.GothamBold
+    item.TextSize = 13
+    item.AutoButtonColor = true
     item.Parent = parent
-    Instance.new("UICorner", item).CornerRadius = UDim.new(0, 7)
+    corner(item, 8)
     return item
 end
 
-label(frame, "LUA TEST RUNNER", UDim2.new(1, -30, 0, 35), UDim2.fromOffset(15, 10)).Font = Enum.Font.GothamBold
-label(frame, "Módulos de prueba autorizados", UDim2.new(1, -30, 0, 22), UDim2.fromOffset(15, 45))
+local toggle = makeButton(gui, "L", UDim2.fromOffset(52, 52), UDim2.new(1, -70, 1, -78), Color3.fromRGB(104, 76, 210))
+toggle.Name = "LuaRunnerToggle"
+toggle.TextSize = 21
+corner(toggle, 26)
 
-local moduleNames = { "Test_Math", "Test_PlayerData" }
-local selected, choices = {}, {}
+local panel = Instance.new("Frame")
+panel.Name = "LuaRunnerPanel"
+panel.Size = UDim2.new(0.88, 0, 0.76, 0)
+panel.Position = UDim2.new(0.06, 0, 0.12, 0)
+panel.BackgroundColor3 = Color3.fromRGB(19, 21, 30)
+panel.BorderSizePixel = 0
+panel.Visible = false
+panel.Parent = gui
+corner(panel, 14)
 
-for index, name in ipairs(moduleNames) do
-    local choice = button(frame, "[ ] " .. name, UDim2.fromOffset(15, 80 + (index - 1) * 40), Color3.fromRGB(48, 56, 72))
-    choice.Size = UDim2.fromOffset(220, 32)
-    choices[name] = choice
-    choice.MouseButton1Click:Connect(function()
-        selected[name] = not selected[name]
-        choice.Text = (selected[name] and "[X] " or "[ ] ") .. name
-        choice.BackgroundColor3 = selected[name] and Color3.fromRGB(42, 105, 160) or Color3.fromRGB(48, 56, 72)
-    end)
-end
+local sizeLimit = Instance.new("UISizeConstraint")
+sizeLimit.MinSize = Vector2.new(300, 330)
+sizeLimit.MaxSize = Vector2.new(680, 620)
+sizeLimit.Parent = panel
 
-local runButton = button(frame, "RUN", UDim2.fromOffset(15, 170), Color3.fromRGB(35, 140, 85))
-local stopButton = button(frame, "STOP", UDim2.fromOffset(170, 170), Color3.fromRGB(170, 65, 65))
-local clearButton = button(frame, "CLEAR", UDim2.fromOffset(325, 170), Color3.fromRGB(75, 85, 105))
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -60, 0, 42)
+title.Position = UDim2.fromOffset(16, 8)
+title.BackgroundTransparency = 1
+title.Text = "ROBLOX LUA RUNNER"
+title.TextColor3 = Color3.fromRGB(235, 232, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = panel
 
-label(frame, "REGISTRO DE EJECUCIÓN", UDim2.new(1, -30, 0, 24), UDim2.fromOffset(15, 215)).Font = Enum.Font.GothamBold
+local close = makeButton(panel, "—", UDim2.fromOffset(36, 32), UDim2.new(1, -48, 0, 10), Color3.fromRGB(55, 57, 72))
+close.MouseButton1Click:Connect(function() panel.Visible = false end)
 
-local log = Instance.new("ScrollingFrame")
-log.Size = UDim2.new(1, -30, 0, 165)
-log.Position = UDim2.fromOffset(15, 245)
-log.BackgroundColor3 = Color3.fromRGB(12, 15, 21)
-log.BorderSizePixel = 0
-log.ScrollBarThickness = 5
-log.Parent = frame
-Instance.new("UICorner", log).CornerRadius = UDim.new(0, 7)
+local hint = Instance.new("TextLabel")
+hint.Size = UDim2.new(1, -32, 0, 42)
+hint.Position = UDim2.fromOffset(16, 50)
+hint.BackgroundTransparency = 1
+hint.Text = 'Pega comandos autorizados. Ejemplo: Runner.Run("Test_Math")'
+hint.TextColor3 = Color3.fromRGB(165, 174, 195)
+hint.TextWrapped = true
+hint.Font = Enum.Font.Gotham
+hint.TextSize = 11
+hint.TextXAlignment = Enum.TextXAlignment.Left
+hint.Parent = panel
+
+local editor = Instance.new("TextBox")
+editor.Name = "LuaEditor"
+editor.Size = UDim2.new(1, -32, 0.42, 0)
+editor.Position = UDim2.fromOffset(16, 98)
+editor.BackgroundColor3 = Color3.fromRGB(10, 12, 19)
+editor.TextColor3 = Color3.fromRGB(206, 220, 248)
+editor.PlaceholderColor3 = Color3.fromRGB(115, 125, 145)
+editor.PlaceholderText = 'Runner.Run("Test_Math")'
+editor.Text = 'Runner.Run("Test_Math")'
+editor.ClearTextOnFocus = false
+editor.MultiLine = true
+editor.TextWrapped = false
+editor.TextXAlignment = Enum.TextXAlignment.Left
+editor.TextYAlignment = Enum.TextYAlignment.Top
+editor.Font = Enum.Font.Code
+editor.TextSize = 14
+editor.Parent = panel
+corner(editor, 8)
+
+local runButton = makeButton(panel, "EJECUTAR", UDim2.new(0.34, -8, 0, 36), UDim2.new(0, 16, 0.42, 108), Color3.fromRGB(42, 145, 94))
+local stopButton = makeButton(panel, "DETENER", UDim2.new(0.30, -8, 0, 36), UDim2.new(0.35, 8, 0.42, 108), Color3.fromRGB(166, 75, 75))
+local clearButton = makeButton(panel, "LIMPIAR", UDim2.new(0.30, -8, 0, 36), UDim2.new(0.67, 8, 0.42, 108), Color3.fromRGB(67, 76, 98))
+
+local outputTitle = Instance.new("TextLabel")
+outputTitle.Size = UDim2.new(1, -32, 0, 22)
+outputTitle.Position = UDim2.new(0, 16, 0.42, 154)
+outputTitle.BackgroundTransparency = 1
+outputTitle.Text = "RESULTADOS"
+outputTitle.TextColor3 = Color3.fromRGB(185, 192, 212)
+outputTitle.Font = Enum.Font.GothamBold
+outputTitle.TextSize = 11
+outputTitle.TextXAlignment = Enum.TextXAlignment.Left
+outputTitle.Parent = panel
+
+local output = Instance.new("ScrollingFrame")
+output.Size = UDim2.new(1, -32, 0.42, -8)
+output.Position = UDim2.new(0, 16, 0.42, 178)
+output.BackgroundColor3 = Color3.fromRGB(10, 12, 19)
+output.BorderSizePixel = 0
+output.ScrollBarThickness = 5
+output.CanvasSize = UDim2.new()
+output.Parent = panel
+corner(output, 8)
 
 local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 4)
-layout.Parent = log
+layout.Parent = output
 
 local running = false
-
-local function addLog(message, color)
+local function addOutput(message, color)
     local line = Instance.new("TextLabel")
-    line.Size = UDim2.new(1, -10, 0, 42)
+    line.Size = UDim2.new(1, -12, 0, 38)
     line.BackgroundTransparency = 1
     line.TextColor3 = color or Color3.fromRGB(215, 222, 235)
-    line.Font, line.TextSize = Enum.Font.Code, 11
+    line.Font = Enum.Font.Code
+    line.TextSize = 11
     line.TextWrapped = true
-    line.TextXAlignment, line.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
-    line.Text = message
-    line.Parent = log
-
+    line.TextXAlignment = Enum.TextXAlignment.Left
+    line.TextYAlignment = Enum.TextYAlignment.Top
+    line.Text = tostring(message)
+    line.Parent = output
     task.defer(function()
-        log.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
-        log.CanvasPosition = Vector2.new(0, math.max(0, layout.AbsoluteContentSize.Y))
+        output.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
+        output.CanvasPosition = Vector2.new(0, math.max(0, layout.AbsoluteContentSize.Y))
     end)
 end
 
-local function selectedModules()
-    local result = {}
-    for _, name in ipairs(moduleNames) do
-        if selected[name] then table.insert(result, name) end
-    end
-    return result
-end
+toggle.MouseButton1Click:Connect(function()
+    panel.Visible = not panel.Visible
+end)
 
 runButton.MouseButton1Click:Connect(function()
     if running then return end
-    local list = selectedModules()
-    if #list == 0 then
-        addLog("Selecciona al menos un módulo.")
+    if editor.Text == "" then
+        addOutput("Pega un comando antes de ejecutar.", Color3.fromRGB(245, 190, 100))
         return
     end
     running = true
-    event:FireServer("Run", list)
+    event:FireServer("RunScript", editor.Text)
 end)
 
 stopButton.MouseButton1Click:Connect(function()
     if running then
         event:FireServer("Stop")
-        addLog("Solicitud de cancelación enviada.")
+        addOutput("Solicitud de detención enviada.", Color3.fromRGB(245, 190, 100))
     end
 end)
 
 clearButton.MouseButton1Click:Connect(function()
-    for _, child in ipairs(log:GetChildren()) do
+    for _, child in ipairs(output:GetChildren()) do
         if child:IsA("TextLabel") then child:Destroy() end
     end
-    log.CanvasSize = UDim2.new(0, 0, 0, 0)
+    output.CanvasSize = UDim2.new()
 end)
 
 event.OnClientEvent:Connect(function(action, data)
     if type(data) ~= "table" then return end
-    local time = tostring(data.time or "Sin fecha")
-
+    local stamp = tostring(data.time or "")
     if action == "Started" or action == "Log" then
-        addLog(time .. " | " .. tostring(data.message), Color3.fromRGB(130, 190, 255))
+        addOutput(stamp .. " | " .. tostring(data.message), Color3.fromRGB(135, 190, 255))
+    elseif action == "Rejected" then
+        running = false
+        addOutput(stamp .. " | RECHAZADO | " .. tostring(data.message), Color3.fromRGB(255, 120, 120))
     elseif action == "Result" then
         local status = tostring(data.status)
-        local color = Color3.fromRGB(240, 190, 90)
-        if status == "SUCCESS" then
-            color = Color3.fromRGB(100, 220, 140)
-        elseif status == "ERROR" or status == "DENIED" then
-            color = Color3.fromRGB(255, 100, 100)
-        end
-        addLog(time .. " | " .. tostring(data.name) .. " | " .. status .. "\n" .. tostring(data.message), color)
+        local color = status == "SUCCESS" and Color3.fromRGB(110, 225, 150) or Color3.fromRGB(255, 120, 120)
+        addOutput(stamp .. " | " .. tostring(data.name) .. " | " .. status .. "\n" .. tostring(data.message), color)
     elseif action == "Finished" then
         running = false
-        addLog(time .. " | " .. tostring(data.message), Color3.fromRGB(130, 190, 255))
+        addOutput(stamp .. " | " .. tostring(data.message), Color3.fromRGB(135, 190, 255))
     end
 end)
 
-addLog("Interfaz lista. Ejecuta las pruebas desde una sesión de Studio.")
+addOutput("Interfaz lista. Solo se ejecutan módulos aprobados por el creador.")
